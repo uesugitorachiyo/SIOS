@@ -19,6 +19,17 @@ from aios.store import Store
 
 
 class LauncherGuards(unittest.TestCase):
+    def test_legacy_binding_fails_closed_without_modifying_it(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            binding = root / ".aios-basic-memory.json"
+            original = json.dumps({"schema_version": 1, "executable": "legacy",
+                                   "config_dir": str(root / "index"), "project": "fixture"})
+            binding.write_text(original, encoding="utf-8")
+            with self.assertRaisesRegex(BasicMemoryError, "legacy_index_requires_migration"):
+                load_index(root)
+            self.assertEqual(binding.read_text(encoding="utf-8"), original)
+
     def test_unexpected_upstream_version_is_rejected(self):
         with patch('aios.basic_memory_100_launcher.metadata.version', return_value='1.0.1'):
             with self.assertRaises(RuntimeError):

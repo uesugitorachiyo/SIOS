@@ -5,7 +5,6 @@ import argparse
 import re
 import subprocess
 import sys
-import tarfile
 import tempfile
 from pathlib import Path
 
@@ -52,36 +51,32 @@ def verify_review(head: str) -> None:
 
 
 UV = ("uv", "run", "--isolated", "--no-project", "--no-config", "--python", "3.12")
-AUDIT = (*UV, "--with", "pip-audit==2.10.0", "pip-audit", "--strict", "--no-deps")
+AUDIT = (*UV, "--with", "pip-audit==2.10.0", "pip-audit", "--strict", "--no-deps", "--disable-pip")
 
 
-def audit_dependencies(head: str) -> None:
-    check(*AUDIT, "-r", "requirements.basic-memory.lock")
-    inventory = """
-import importlib.metadata as metadata
-for distribution in metadata.distributions():
-    name = distribution.metadata["Name"]
-    if name.lower().replace("_", "-") != "sios-core":
-        print(f"{name}=={distribution.version}")
-"""
+def lock_pins(lines: list[str]) -> set[str]:
+    # Audit every pinned version, including versions selected only on another OS.
+    pins = {line.partition(";")[0].strip() for line in lines
+            if line.strip() and not line.lstrip().startswith("#")}
+    if not pins or any(not re.fullmatch(r"[A-Za-z0-9_.-]+==[A-Za-z0-9_.+!-]+", pin)
+                       for pin in pins):
+        raise ValueError("Expected a complete, pinned dependency inventory.")
+    return pins
+
+
+def audit_dependencies() -> None:
+    lock = Path("requirements.basic-memory.lock")
+    declared = lock.read_text(encoding="utf-8").splitlines()
+    expected = lock_pins(declared)
     with tempfile.TemporaryDirectory() as directory:
-        root = Path(directory)
-        archive = root / "source.tar"
-        check("git", "archive", "--format=tar", f"--output={archive}", head)
-        source = root / "source"
-        with tarfile.open(archive) as snapshot:
-            snapshot.extractall(source, filter="data")
-        path = root / "requirements.txt"
-        for extras in ("agent,hindsight,index,backup,verification",
-                       "agent,hindsight,index100,backup,verification"):
-            requirements = subprocess.check_output(
-                [*UV, "--prerelease=if-necessary-or-explicit", "--with",
-                 f"{source}[{extras}]", "python", "-c", inventory], text=True,
-            )
-            if not requirements.strip():
-                raise ValueError("Resolved dependency inventory was empty.")
-            path.write_text(requirements, encoding="utf-8")
-            check(*AUDIT, "-r", str(path))
+        resolved = Path(directory) / "resolved.txt"
+        check("uv", "pip", "compile", "--no-config", "--universal", "--python-version",
+              "3.12", "--all-extras", "--no-header", "--no-annotate",
+              "--constraint", str(lock), "--output-file", str(resolved), "pyproject.toml")
+        if resolved.read_text(encoding="utf-8").splitlines() != declared:
+            raise ValueError("Dependency lock differs from the supported profiles. Regenerate and review it.")
+        resolved.write_text("\n".join(sorted(expected)) + "\n", encoding="utf-8")
+        check(*AUDIT, "-r", str(resolved))
 
 
 def run(base: str, head: str, require_review: bool) -> None:
@@ -94,7 +89,7 @@ def run(base: str, head: str, require_review: bool) -> None:
     check(sys.executable, "scripts/check_public_repo.py")
     check("gitleaks", "git", "--redact=100", "--no-banner",
           f"--log-opts={base}..{head}", ".")
-    audit_dependencies(head)
+    audit_dependencies()
     print("Security gate passed.")
 
 

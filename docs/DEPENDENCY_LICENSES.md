@@ -1,7 +1,7 @@
 # Resolved production dependency licenses
 
 **Inherited AIOS-Public reference only.** This is not the license inventory
-for the newly resolved SIOS Basic Memory 0.23.2 environment.
+for the SIOS Basic Memory 1.0 environment.
 
 This inventory covers the `uv.lock` resolution for AIOS Core 0.1.0a1 with the `agent`, `backup`, and `verification` extras, across its supported resolution markers, as checked on 2026-10-13. It includes all 34 third-party packages in that lock; `pywin32` applies only on Windows. The default installation requires only `PyYAML` and `tzdata`. Optional extras add their dependency closures. Build tools, the Python standard library, and separately installed Basic Memory are outside this lock inventory.
 

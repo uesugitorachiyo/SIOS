@@ -48,18 +48,8 @@ Optional features have separate dependencies: `.[agent]` for stdio MCP,
 intend to configure. An index is derived from your own Memory source; an
 index failure does not undo a committed note.
 
-The pinned Basic Memory 0.23.2 index extra currently depends on a prerelease
-of FastMCP. With uv, resolution requires explicitly allowing prereleases
-(`uv pip install --prerelease=allow -e '.[index]'`). The base installation
-does not require this dependency or any index service. Review this optional
-dependency chain separately before operational use; it is not needed just
-to create an empty SIOS instance.
-
-Basic Memory 1.0.0 is an additional, explicitly selected macOS option; it is
-not the default and must use its own environment and index. See
-[Basic Memory 1.0 setup and limitations](BASIC_MEMORY_100.md). A Windows
-satellite client can connect to a separately configured server; that does not
-qualify the 1.0 indexer on Windows.
+The optional macOS index uses Basic Memory 1.0.0 and its source-protecting
+launcher. See [setup, dependency constraints and migration](BASIC_MEMORY_100.md).
 
 For remote clients, configure your own server instance, TLS trust, scoped
 credentials and client identity using [deployment guidance](FIRST_SLICE_DEPLOYMENT.md).

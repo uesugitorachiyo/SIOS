@@ -22,4 +22,4 @@ SIOS dependency inventory.
 When redistributing dependencies or a combined application, review the exact
 distributions and carry their applicable licenses and notices.
 
-[Basic Memory 0.23.2](https://pypi.org/project/basic-memory/0.23.2/) is an optional, external SIOS index dependency. It is installed only in the ignored SIOS virtual environment, not copied into this repository. Its release metadata declares `AGPL-3.0-or-later`; any redistribution of a combined application needs its separate license review.
+[Basic Memory 1.0.0](https://pypi.org/project/basic-memory/1.0.0/) is an optional, external SIOS index dependency. It is installed only in the ignored SIOS virtual environment, not copied into this repository. Its release metadata declares `AGPL-3.0-or-later`; any redistribution of a combined application needs its separate license review.
