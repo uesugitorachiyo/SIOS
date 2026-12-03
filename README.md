@@ -148,3 +148,7 @@ developer guidance containing local paths, exports and evidence bundles stay
 outside it. Run `python3 scripts/check_public_repo.py` and a secret scanner
 against the full Git history before publishing. This check is a guardrail,
 not a guarantee that arbitrary new prose is safe to disclose.
+
+## Security policy
+
+Contributors and automation follow the [mandatory pre-push security policy](SECURITY.md).
