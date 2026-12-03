@@ -1,19 +1,25 @@
 # Basic Memory 1.0 on macOS
 
-Basic Memory 0.23.2 remains the default for existing installations. To use
-1.0.0, create a separate Python environment with `sios-core[index100,agent]`
-and select the source-protecting launcher explicitly:
+Basic Memory 1.0.0 is the supported SIOS index on macOS. The `index` and
+`index100` extras select the same upstream version. In a separate Python 3.12
+environment, install the published resolution and configure the protected
+launcher:
 
 ```sh
+python -m pip install -c requirements.basic-memory.lock '.[index,agent]'
 sios --config /absolute/path/to/config.json index-setup \
   --basic-memory-version 1.0.0 \
   --executable /absolute/path/to/venv/bin/sios-basic-memory-100 \
   --index-root /absolute/path/to/new-index
 ```
 
-Use a new index and retain the previous binding, data and index before a
-migration. An existing different binding is rejected; this command does not
-replace or migrate it. The 1.0 launcher currently supports macOS only. It
+For an existing 0.23.2 installation, stop index users, back up and verify
+restore of the previous binding, Memory source and old index, then move the
+old `.aios-basic-memory.json` binding to the backup. Run the setup above with
+a new index directory. Verify indexing and original document checksums before
+resuming service. An old binding fails closed with
+`legacy_index_requires_migration`. Source Markdown stays readable through
+the SIOS source-read path. The 1.0 launcher currently supports macOS only. It
 checks the Basic Memory version and indexer source hash, retains derived
 permalinks in the index, denies the child process writes to the selected Memory
 tree, and denies network access. Other processes retain their existing access.
@@ -25,8 +31,8 @@ adapter attempts text search and reports `sios_search_mode: text_fallback` and
 multilingual semantic search. Results remain candidates requiring source
 verification; index coverage and correction completeness remain unknown.
 
-Install the 0.23.2 and 1.0.0 extras in separate environments. The latter has
-not been qualified on Windows, Linux, or with every external OKF consumer.
+The 1.0 source-protecting launcher is macOS-only. Windows satellite clients can
+continue to use the existing remote SIOS interface.
 
 ## Optional single-file repair
 

@@ -14,6 +14,10 @@ ROOT_FILES = {
     "pyproject.toml", "requirements.basic-memory.lock",
     "Start Evidence Search.cmd", "Start Evidence Search.command",
 }
+POLICY_FILES = {
+    "AGENTS.md", "SECURITY.md", ".github/workflows/security.yml",
+    "scripts/pre-push", "scripts/install-pre-push.sh",
+}
 SOURCE_PREFIXES = ("src/aios/", "docs/", "templates/", "tests/", "scripts/")
 ALLOWED_SUFFIXES = {".py", ".md", ".json", ".ps1", ".toml", ".lock", ".txt"}
 FORBIDDEN_NAMES = (
@@ -42,16 +46,16 @@ def main() -> int:
     for relative in paths:
         name = relative.as_posix()
         path = ROOT / relative
-        if not (name in ROOT_FILES or name.startswith(SOURCE_PREFIXES)):
+        if not (name in ROOT_FILES or name in POLICY_FILES or name.startswith(SOURCE_PREFIXES)):
             issues.append(f"{name}: unexpected publish path")
             continue
-        if any(part.startswith(".") for part in relative.parts[1:]) or any(
+        if name not in POLICY_FILES and (any(part.startswith(".") for part in relative.parts[1:]) or any(
             forbidden in name.lower() for forbidden in FORBIDDEN_NAMES
-        ):
+        )):
             issues.append(f"{name}: private or generated path")
             continue
         if (relative.suffix not in ALLOWED_SUFFIXES and name not in ROOT_FILES
-                and name not in {"src/aios/evidence_search_ui.html", "tests/test_evidence_search_render.cjs"}):
+                and name not in POLICY_FILES and name not in {"src/aios/evidence_search_ui.html", "tests/test_evidence_search_render.cjs"}):
             issues.append(f"{name}: unexpected file type")
             continue
         if path.is_symlink() or not path.is_file():

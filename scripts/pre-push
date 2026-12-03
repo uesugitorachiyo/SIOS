@@ -1,0 +1,4 @@
+#!/bin/sh
+set -eu
+cd "$(git rev-parse --show-toplevel)"
+exec uv run --no-project --no-config --python 3.12 python scripts/security_gate.py hook "$@"
