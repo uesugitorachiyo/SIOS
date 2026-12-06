@@ -68,6 +68,17 @@ class Tests(unittest.TestCase):
         self.gateway.invoke('memory_read', {'relative': 'Memory/notes/Unicode \u00e2\u20ac\u201d source.md'})
         self.assertEqual(self.client.calls[0][0], 'read')
 
+    def test_memory_read_requires_relative_in_the_mcp_call(self):
+        server = build(self.client)
+        note = 'Memory/notes/example.md'
+        with self.assertRaisesRegex(ToolError, r'relative\s+Field required'):
+            asyncio.run(server.call_tool('memory_read', {'path': note}))
+        self.assertEqual(self.client.calls, [])
+
+        valid = asyncio.run(server.call_tool('memory_read', {'relative': note}))
+        self.assertFalse(valid.is_error)
+        self.assertEqual(self.client.calls, [('read', {'relative': note})])
+
     def test_shared_read_covers_memory_guidance_brain_and_missions(self):
         paths = [
             'Memory/notes/Unicode \u00e2\u20ac\u201d source.md', 'Guidance/index.json', 'AGENTS.md',
