@@ -18,7 +18,7 @@ jobs:
       - name: Install audit tools
         run: |
           go install github.com/zricethezav/gitleaks/v8@v8.30.1
-          python3 -m pip install --user uv==0.11.8
+          python3 -m pip install --user uv==0.13.13
           printf '%s\n' "$(go env GOPATH)/bin" "$HOME/.local/bin" >> "$GITHUB_PATH"
       - name: Check exact revision
         env:

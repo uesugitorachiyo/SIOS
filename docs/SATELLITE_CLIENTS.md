@@ -62,6 +62,17 @@ capture, search visibility, or application-native use. Independently test each
 application and device; a successful launcher test is not a Claude Code,
 Antigravity or Codex session test.
 
+Inspect the tool calls as well as the final result. The bounded profile's
+`memory_read` takes `relative` with the exact path returned by search. A call
+using `path` instead fails the verification run, even if a later retry succeeds.
+Compare the full returned Markdown with the SHA-256 of the verified original.
+
+For a staged read-only content release, verify the manifest and each listed
+file's SHA-256 before changing the active release pointer. In fresh satellite
+sessions, check that the staged documents return the expected bytes and that an
+unlisted neighboring document is denied. Keep the current pointer active until
+these checks pass.
+
 An uncertain write must be reconciled against its original request and receipt
 before any retry. Keep selected Hindsight synchronization separately controlled;
 do not resend an unknown selected-sync request or infer delivery from an empty
