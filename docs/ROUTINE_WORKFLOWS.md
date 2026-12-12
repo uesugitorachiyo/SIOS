@@ -21,6 +21,29 @@ and source list privately; do not infer them from these examples.
 - Do not automatically promote Brain knowledge, alter Missions or change a
   schedule as a side effect of a routine.
 
+## Resuming work after a correction
+
+When a handoff affects a decision, check the original record and the version
+the next action would affect. Keep a valid earlier state with its effective
+date. If the original was wrong, identify the correction and recompute only
+the decisions that depended on it.
+
+For example, an editor confirms that edition 1 had no review by Friday.
+Edition 2 has a review request and a blank status field. Whether edition 2
+was reviewed remains unknown. A confirmation for edition 1 cannot settle it.
+Check the relevant record before claiming either completion or noncompletion.
+
+Separately, a delivery receipt may explain why a pending reminder is stale.
+An operator authorized to reconcile receipts and report discrepancies can
+report the mismatch. Changing the reminder requires permission for that
+action. Continue any independent work that is already authorized.
+
+Run the [fictional handoff examples](../tests/test_handoff_evidence.py)
+with `python -m unittest tests.test_handoff_evidence`. These examples
+compare explicitly labeled facts at an exact cutoff. They do not parse
+prose, decide whether a source is trustworthy, enforce access controls
+or change the running service.
+
 ## Morning brief
 
 Read the operator-selected authoritative active Missions and their next actions.
