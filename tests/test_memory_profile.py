@@ -3,8 +3,9 @@
 import asyncio
 import json
 import unittest
+from unittest.mock import patch
 
-from aios.memory_mcp import MemoryGateway, TOOLS, build, owner_named_paths
+from aios.memory_mcp import MemoryGateway, TOOLS, build, main, owner_named_paths
 from mcp.server.mcpserver.exceptions import ToolError
 
 
@@ -98,6 +99,29 @@ class Tests(unittest.TestCase):
                 self.assertEqual(self.gateway.invoke('read', {'relative': path})['path'], path)
         self.assertEqual(len(self.client.calls), len(paths))
         self.assertTrue(all(operation == 'read' for operation, _ in self.client.calls))
+
+    def test_mac_sios_skill_paths(self):
+        gateway = MemoryGateway(self.client, sios_skill_names=True)
+        for name in ('sios-knowledge', 'sios-mission', 'sios-weekly-review'):
+            path = f'.agents/skills/{name}/SKILL.md'
+            self.assertEqual(gateway.invoke('read', {'relative': path})['path'], path)
+        for name in ('aios-knowledge', 'aios-mission', 'aios-weekly-review', 'sios-morning-brief',
+                     'aios-morning-brief', 'sios-opportunity-radar', 'aios-opportunity-radar'):
+            with self.subTest(name=name), self.assertRaises(ToolError):
+                gateway.invoke('read', {'relative': f'.agents/skills/{name}/SKILL.md'})
+        self.assertEqual(len(self.client.calls), 3)
+        with self.assertRaises(ToolError):
+            self.gateway.invoke('read', {'relative': '.agents/skills/sios-knowledge/SKILL.md'})
+
+    def test_sios_skill_names_cli_opt_in(self):
+        argv = ['sios-memory', '--config', 'client.json', '--ca-file', 'ca.pem', 'mcp']
+        with patch('aios.memory_mcp.Config.load') as load, \
+             patch('aios.memory_mcp.Client'), patch('aios.memory_mcp.build') as build_server:
+            load.return_value.mode = 'client'
+            for options, enabled in (([], False), (['--sios-skill-names'], True)):
+                with self.subTest(options=options), patch('sys.argv', argv + options):
+                    main()
+                    self.assertIs(build_server.call_args.kwargs['sios_skill_names'], enabled)
 
     def test_context_denials_happen_before_transport(self):
         rejected = [

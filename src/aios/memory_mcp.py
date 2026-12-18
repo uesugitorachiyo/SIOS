@@ -27,11 +27,12 @@ _BRAIN_GUIDANCE = frozenset({
     'Policies/brain-template-decision.md',
 })
 _EXACT_CONTEXT = _BRAIN_GUIDANCE | {'Guidance/index.json', 'AGENTS.md'}
-_SHARED_SKILLS = frozenset({
-    'aios-knowledge', 'aios-mission', 'aios-weekly-review',
+_COMMON_SKILLS = frozenset({
     'codebase-design', 'grill-me', 'improve-codebase-architecture',
     'taste-skill', 'to-questionnaire', 'writing-for-agents',
 })
+_LEGACY_SHARED_SKILLS = _COMMON_SKILLS | {'aios-knowledge', 'aios-mission', 'aios-weekly-review'}
+_SIOS_SHARED_SKILLS = _COMMON_SKILLS | {'sios-knowledge', 'sios-mission', 'sios-weekly-review'}
 
 
 def memory_path(value):
@@ -43,7 +44,7 @@ def memory_path(value):
     return value
 
 
-def context_path(value, *, revision=False, owner_named_noncanonical=frozenset()):
+def context_path(value, *, revision=False, owner_named_noncanonical=frozenset(), sios_skill_names=False):
     """Bound a shared read without granting server-wide read scope to this MCP surface."""
     if (not isinstance(value, str) or not value or '\\' in value or ':' in value
             or '%' in value or any(unicodedata.category(c) in {'Cc', 'Cf', 'Cs'} for c in value)):
@@ -80,7 +81,8 @@ def context_path(value, *, revision=False, owner_named_noncanonical=frozenset())
             return value
         raise ToolError('owner_named_item_required')
     skill = re.fullmatch(r'\.agents/skills/([a-z0-9-]+)/SKILL\.md', value)
-    if skill and skill.group(1) in _SHARED_SKILLS:
+    shared_skills = _SIOS_SHARED_SKILLS if sios_skill_names else _LEGACY_SHARED_SKILLS
+    if skill and skill.group(1) in shared_skills:
         return value
     raise ToolError('context_path_required')
 
@@ -101,8 +103,9 @@ def owner_named_paths(values):
 
 
 class MemoryGateway:
-    def __init__(self, client, *, owner_named_noncanonical=()):
+    def __init__(self, client, *, owner_named_noncanonical=(), sios_skill_names=False):
         self.client = client
+        self.sios_skill_names = sios_skill_names
         self.owner_named_noncanonical = frozenset(owner_named_noncanonical)
         self.readiness = CaptureReadiness(self.invoke)
         self.successors = SuccessorBridge(self.invoke)
@@ -117,7 +120,7 @@ class MemoryGateway:
             operation = 'read'
         if tool in {'read', 'read_revision'}:
             params['relative'] = context_path(params['relative'], revision=tool == 'read_revision',
-                owner_named_noncanonical=self.owner_named_noncanonical)
+                owner_named_noncanonical=self.owner_named_noncanonical, sios_skill_names=self.sios_skill_names)
         if tool == 'brain_review':
             proposal_id = params.get('proposal_id')
             if not isinstance(proposal_id, str) or not re.fullmatch(r'[0-9a-f]{64}', proposal_id):
@@ -171,8 +174,9 @@ class MemoryGateway:
         return result
 
 
-def build(client, *, owner_named_noncanonical=()):
-    gateway = MemoryGateway(client, owner_named_noncanonical=owner_named_noncanonical)
+def build(client, *, owner_named_noncanonical=(), sios_skill_names=False):
+    gateway = MemoryGateway(client, owner_named_noncanonical=owner_named_noncanonical,
+                            sios_skill_names=sios_skill_names)
     server = MCPServer('SIOS-Memory', instructions=(
         'Private shared SIOS Memory and bounded read-only Guidance, Brain and Mission context. '
         'Use read(relative) for full indexed Memory hits and approved context; read_revision is Mission Markdown metadata only. '
@@ -245,10 +249,12 @@ def build(client, *, owner_named_noncanonical=()):
     return server
 
 
-def main():
+def main(*, sios_skill_names=False):
     parser = argparse.ArgumentParser(prog='sios-memory')
     parser.add_argument('--config', type=Path, required=True)
     parser.add_argument('--ca-file', type=Path, required=True)
+    parser.add_argument('--sios-skill-names', action='store_true',
+                        help='Use the SIOS shared skill names for context reads.')
     parser.add_argument('--owner-named-noncanonical', action='append', default=[],
                         metavar='EXACT_BRAIN_PATH')
     parser.add_argument('command', choices=['mcp'])
@@ -257,7 +263,8 @@ def main():
     if cfg.mode != 'client':
         raise RuntimeError('authenticated_client_required')
     build(Client(cfg, ca_file=args.ca_file),
-          owner_named_noncanonical=owner_named_paths(args.owner_named_noncanonical)).run()
+          owner_named_noncanonical=owner_named_paths(args.owner_named_noncanonical),
+          sios_skill_names=sios_skill_names or args.sios_skill_names).run()
 
 
 if __name__ == '__main__':
