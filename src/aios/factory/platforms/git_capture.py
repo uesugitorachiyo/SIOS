@@ -43,7 +43,9 @@ def rows(root, limit=100 * 1024 * 1024):
 def tree_identity(root):
     """Recompute the fixed SHA-1 Git tree from raw files without trusting metadata."""
     def oid(kind, data):
-        return hashlib.sha1(kind + b" " + str(len(data)).encode() + b"\0" + data).digest()
+        # Git object-format compatibility only. File integrity is checked separately with SHA-256.
+        payload = kind + b" " + str(len(data)).encode() + b"\0" + data
+        return hashlib.sha1(payload, usedforsecurity=False).digest()
     tree = {}
     for row in rows(root):
         node = tree

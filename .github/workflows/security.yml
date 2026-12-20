@@ -3,36 +3,53 @@ on:
   pull_request:
   push:
     branches: ['**']
+
 permissions:
   contents: read
+
+concurrency:
+  group: security-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   security:
     name: Security gate
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
       - name: Install audit tools
+        shell: bash
         run: |
+          set -euo pipefail
           go install github.com/zricethezav/gitleaks/v8@v8.30.1
-          python3 -m pip install --user uv==0.13.13
-          printf '%s\n' "$(go env GOPATH)/bin" "$HOME/.local/bin" >> "$GITHUB_PATH"
+          python3 -m venv "$RUNNER_TEMP/audit"
+          echo 'uv==0.13.14 --hash=sha256:85c4e2d5f0523ada5960ac12795462083e0b5a28a32498637563704d7bff4632' > "$RUNNER_TEMP/audit/uv.txt"
+          "$RUNNER_TEMP/audit/bin/python" -m pip install --require-hashes --only-binary :all: -r "$RUNNER_TEMP/audit/uv.txt"
+          printf '%s\n' "$(go env GOPATH)/bin" "$RUNNER_TEMP/audit/bin" >> "$GITHUB_PATH"
       - name: Check exact revision
+        shell: bash
         env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
           PR_BASE: ${{ github.event.pull_request.base.sha }}
           BEFORE: ${{ github.event.before }}
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
         run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          set --
           if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
-            python3 scripts/security_gate.py ci "$(git merge-base "$PR_BASE" HEAD)" "$(git rev-parse HEAD)"
+            base="$PR_BASE"
           elif [ "$GITHUB_REF_NAME" = "$DEFAULT_BRANCH" ]; then
-            python3 scripts/security_gate.py ci "$BEFORE" "$GITHUB_SHA" --merged-push
+            base="$BEFORE"
+            set -- --merged-push
           elif [ "$BEFORE" = 0000000000000000000000000000000000000000 ]; then
-            base="$(git merge-base "refs/remotes/origin/$DEFAULT_BRANCH" "$GITHUB_SHA")"
-            python3 scripts/security_gate.py ci "$base" "$GITHUB_SHA"
+            base="$(git merge-base "refs/remotes/origin/$DEFAULT_BRANCH" "$EXPECTED_HEAD")"
           else
-            python3 scripts/security_gate.py ci "$BEFORE" "$GITHUB_SHA"
+            base="$BEFORE"
           fi
+          uv run --no-project --no-config --python 3.12 python -B scripts/security_gate.py ci "$base" "$EXPECTED_HEAD" "$@"
