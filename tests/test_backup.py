@@ -79,6 +79,31 @@ class BackupTests(unittest.TestCase):
                             actor='mac', scopes=self.GRANTS['mac'])['messages']
         self.assertEqual([item['body'] for item in messages], ['Synthetic message'])
 
+    def assert_unauthenticated_restore_rejected(self, archive, key):
+        target = self.base / 'recovered'
+        before = set(self.base.iterdir())
+        with self.assertRaisesRegex(ValidationError, 'Backup authentication failed'):
+            restore(archive, target, key)
+        self.assertFalse(target.exists())
+        self.assertEqual(set(self.base.iterdir()), before)
+
+    def test_restore_rejects_changed_ciphertext(self):
+        archive = self.base / 'snapshot.enc'
+        key = os.urandom(32)
+        backup(self.store, archive, key)
+        damaged = bytearray(archive.read_bytes())
+        # Flip the final ciphertext bit before the 16-byte GCM tag.
+        damaged[-17] ^= 1
+        archive.write_bytes(damaged)
+        self.assert_unauthenticated_restore_rejected(archive, key)
+
+    def test_restore_rejects_wrong_key_of_valid_length(self):
+        archive = self.base / 'snapshot.enc'
+        key = os.urandom(32)
+        backup(self.store, archive, key)
+        wrong_key = bytes([key[0] ^ 1]) + key[1:]
+        self.assert_unauthenticated_restore_rejected(archive, wrong_key)
+
     def test_unsafe_mission_attachment_fails_before_archive_creation(self):
         mission = self.store.root / 'Missions' / 'synthetic'
         mission.mkdir(parents=True)

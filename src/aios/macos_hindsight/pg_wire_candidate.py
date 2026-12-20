@@ -5,8 +5,8 @@ third-party driver. Every ``PgConnection`` is a separate server backend, which
 is what the multi-connection fence tests rely on.
 
 Scope is deliberately small: protocol 3.0, Unix-socket or TCP transport, TLS
-for TCP (caller-supplied ``ssl.SSLContext``), trust / SCRAM-SHA-256 / MD5
-authentication (cleartext passwords only over a Unix socket), simple queries
+for TCP (caller-supplied ``ssl.SSLContext``), trust / SCRAM-SHA-256 authentication
+(MD5 refused, cleartext passwords only over a Unix socket or TLS), simple queries
 with text results, ``COPY FROM STDIN`` and SQLSTATE-bearing errors. There are
 no bind parameters: callers must build SQL only from ``ident``/``literal``
 quoted values. ``literal`` refuses to run unless the server reports
@@ -137,9 +137,7 @@ class PgConnection:
                     raise PgProtocolError('cleartext_password_refused')
                 self._send(b'p', password.encode() + b'\0')
             elif code == 5:
-                salt = payload[4:8]
-                inner = hashlib.md5(password.encode() + user.encode()).hexdigest().encode()
-                self._send(b'p', b'md5' + hashlib.md5(inner + salt).hexdigest().encode() + b'\0')
+                raise PgProtocolError('md5_password_refused')
             elif code == 10:
                 mechanisms = [m for m in payload[4:].split(b'\0') if m]
                 if b'SCRAM-SHA-256' not in mechanisms:
