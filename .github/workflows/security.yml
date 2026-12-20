@@ -28,8 +28,8 @@ jobs:
           set -euo pipefail
           go install github.com/zricethezav/gitleaks/v8@v8.30.1
           python3 -m venv "$RUNNER_TEMP/audit"
-          echo 'uv==0.13.14 --hash=sha256:85c4e2d5f0523ada5960ac12795462083e0b5a28a32498637563704d7bff4632' |
-            "$RUNNER_TEMP/audit/bin/python" -m pip install --require-hashes --only-binary :all: -r -
+          echo 'uv==0.13.14 --hash=sha256:85c4e2d5f0523ada5960ac12795462083e0b5a28a32498637563704d7bff4632' > "$RUNNER_TEMP/audit/uv.txt"
+          "$RUNNER_TEMP/audit/bin/python" -m pip install --require-hashes --only-binary :all: -r "$RUNNER_TEMP/audit/uv.txt"
           printf '%s\n' "$(go env GOPATH)/bin" "$RUNNER_TEMP/audit/bin" >> "$GITHUB_PATH"
       - name: Check exact revision
         shell: bash
